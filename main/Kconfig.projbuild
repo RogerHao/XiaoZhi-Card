@@ -2,9 +2,11 @@ menu "Xiaozhi Assistant"
 
 config OTA_URL
     string "Default OTA URL"
-    default "https://api.tenclass.net/xiaozhi/ota/"
+    default "https://system1.wexiyi.com/xiaozhi/ota/"
     help
         The application will access this URL to check for new firmwares and server address.
+        Forked default points at Dehong's system1 relay (which proxies to the Mac voice
+        gateway over the bridge tunnel). Upstream default is https://api.tenclass.net/xiaozhi/ota/.
 
 
 choice
