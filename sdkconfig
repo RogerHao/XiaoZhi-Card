@@ -599,7 +599,7 @@ CONFIG_PARTITION_TABLE_MD5=y
 #
 # Xiaozhi Assistant
 #
-CONFIG_OTA_URL="http://system1.wexiyi.com/xiaozhi/ota/"
+CONFIG_OTA_URL="http://xiaozhi.wexiyi.com/xiaozhi/ota/"
 CONFIG_LANGUAGE_ZH_CN=y
 # CONFIG_LANGUAGE_ZH_TW is not set
 # CONFIG_LANGUAGE_EN_US is not set
