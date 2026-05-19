@@ -87,7 +87,8 @@ bool Ota::CheckVersion() {
 
     auto http = SetupHttp();
 
-    std::string data = board.GetJson();
+    bool system1_ota = url.find("://system1.wexiyi.com/xiaozhi/ota/") != std::string::npos;
+    std::string data = system1_ota ? "" : board.GetJson();
     std::string method = data.length() > 0 ? "POST" : "GET";
     http->SetContent(std::move(data));
 
