@@ -1,0 +1,10 @@
+# ESP-IDF Partition Table
+# 8 MB single-app + MultiNet model partition.
+# Dual OTA dropped: app (~3.3 MB) + mn7_cn (~2.6 MB) + 2× OTA app slots > 8 MB.
+# Updates require USB cable. To restore OTA, use a 16 MB flash chip and switch
+# the partition file to 16m_custom_wakeword.csv.
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,    0x4000,
+phy_init, data, phy,     0xf000,    0x1000,
+model,    data, spiffs,  0x10000,   0x2c0000,
+factory,  app,  factory, 0x2d0000,  0x530000,

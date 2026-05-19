@@ -44,6 +44,9 @@ private:
     std::string last_detected_wake_word_;
     std::atomic<bool> running_ = false;
 
+    // command_id (1-based) -> display string sent to the server on wake.
+    std::vector<std::string> wake_word_displays_;
+
     TaskHandle_t wake_word_encode_task_ = nullptr;
     StaticTask_t* wake_word_encode_task_buffer_ = nullptr;
     StackType_t* wake_word_encode_task_stack_ = nullptr;

@@ -16,6 +16,29 @@ CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
 CONFIG_ESP32S3_DATA_CACHE_64KB=y
 CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
 
-CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS=y
+# Wake-word backend on Dehong's fork: switched from AFE WakeNet to MultiNet so
+# we can use arbitrary phrases ("德宏 / Dehong" and "Roger") instead of the
+# pretrained "你好小智". Trade-offs: slightly higher CPU on the always-on listen
+# path, no AFE noise/echo training on the wake path; in-conversation AEC is
+# unaffected (still via USE_AUDIO_PROCESSOR). To revert, flip these back and
+# restore CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS=y.
+CONFIG_USE_AFE_WAKE_WORD=n
+CONFIG_USE_CUSTOM_WAKE_WORD=y
+# No pretrained WakeNet model is loaded; MultiNet runs standalone.
+# (esp-sr's WakeNet picker is a multi-select, so we leave NIHAOXIAOZHI_TTS off.)
+# Chinese MultiNet 7. Loading mn7_en too (~2.6 MB) won't fit the 4 MB model
+# partition, so "Roger" is registered via its Mandarin transliteration "luo jie"
+# (罗杰) in main/Kconfig.projbuild's CUSTOM_WAKE_WORD default.
+CONFIG_SR_MN_CN_MULTINET7_QUANT=y
+
+# This unit ships with an 8 MB GD25 flash chip (boot probe confirms 8192k);
+# vendor spec page says N16R8 but the actual SoC variant here is N8R8. Use the
+# single-app 8 MB layout — dropping dual-OTA because app(3.3MB) + mn7_cn(2.6MB)
+# + 2× OTA slots overflows 8 MB. OTA upgrade calls fail-soft (esp_ota_get_next…
+# returns NULL → Upgrade() returns false). Flash updates require USB cable.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="8MB"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v1/8m_custom_wakeword.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions/v1/8m_custom_wakeword.csv"
 
 CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096

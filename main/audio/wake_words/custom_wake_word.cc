@@ -7,8 +7,31 @@
 #include "esp_mn_models.h"
 #include "esp_mn_speech_commands.h"
 
+#include <sstream>
+
 
 #define TAG "CustomWakeWord"
+
+// Split "a;b;c" -> {"a","b","c"}. Trims surrounding whitespace.
+// Empty fragments are kept so the pinyin/display arrays stay positional.
+static std::vector<std::string> SplitSemicolon(const char* csv) {
+    std::vector<std::string> out;
+    if (csv == nullptr) {
+        return out;
+    }
+    std::stringstream ss(csv);
+    std::string item;
+    while (std::getline(ss, item, ';')) {
+        size_t start = item.find_first_not_of(" \t");
+        size_t end = item.find_last_not_of(" \t");
+        if (start == std::string::npos) {
+            out.emplace_back();
+        } else {
+            out.emplace_back(item.substr(start, end - start + 1));
+        }
+    }
+    return out;
+}
 
 
 CustomWakeWord::CustomWakeWord()
@@ -55,10 +78,32 @@ bool CustomWakeWord::Initialize(AudioCodec* codec) {
     multinet_ = esp_mn_handle_from_name(mn_name_);
     multinet_model_data_ = multinet_->create(mn_name_, 3000);  // 3 秒超时
     multinet_->set_det_threshold(multinet_model_data_, CONFIG_CUSTOM_WAKE_WORD_THRESHOLD / 100.0f);
+
+    auto pinyins = SplitSemicolon(CONFIG_CUSTOM_WAKE_WORD);
+    auto displays = SplitSemicolon(CONFIG_CUSTOM_WAKE_WORD_DISPLAY);
     esp_mn_commands_clear();
-    esp_mn_commands_add(1, CONFIG_CUSTOM_WAKE_WORD);
+    wake_word_displays_.clear();
+    int registered = 0;
+    for (size_t i = 0; i < pinyins.size(); ++i) {
+        const auto& pinyin = pinyins[i];
+        if (pinyin.empty()) {
+            continue;
+        }
+        // 1-based command id matches the position in wake_word_displays_ + 1.
+        int command_id = registered + 1;
+        esp_mn_commands_add(command_id, pinyin.c_str());
+        std::string display = (i < displays.size() && !displays[i].empty()) ? displays[i] : pinyin;
+        wake_word_displays_.push_back(std::move(display));
+        registered++;
+        ESP_LOGI(TAG, "Registered wake word #%d: \"%s\" -> \"%s\"",
+                 command_id, pinyin.c_str(), wake_word_displays_.back().c_str());
+    }
+    if (registered == 0) {
+        ESP_LOGE(TAG, "No wake words registered (CONFIG_CUSTOM_WAKE_WORD is empty)");
+        return false;
+    }
     esp_mn_commands_update();
-    
+
     multinet_->print_active_speech_commands(multinet_model_data_);
     return true;
 }
@@ -99,14 +144,19 @@ void CustomWakeWord::Feed(const std::vector<int16_t>& data) {
         return;
     } else if (mn_state == ESP_MN_STATE_DETECTED) {
         esp_mn_results_t *mn_result = multinet_->get_results(multinet_model_data_);
-        ESP_LOGI(TAG, "Custom wake word detected: command_id=%d, string=%s, prob=%f", 
-                mn_result->command_id[0], mn_result->string, mn_result->prob[0]);
-        
-        if (mn_result->command_id[0] == 1) {
-            last_detected_wake_word_ = CONFIG_CUSTOM_WAKE_WORD_DISPLAY;
+        int command_id = mn_result->command_id[0];
+        ESP_LOGI(TAG, "Custom wake word detected: command_id=%d, string=%s, prob=%f",
+                command_id, mn_result->string, mn_result->prob[0]);
+
+        size_t idx = static_cast<size_t>(command_id - 1);
+        if (command_id >= 1 && idx < wake_word_displays_.size()) {
+            last_detected_wake_word_ = wake_word_displays_[idx];
+        } else {
+            // Unknown command_id — fall back to the raw matched string from MultiNet.
+            last_detected_wake_word_ = mn_result->string;
         }
         running_ = false;
-        
+
         if (wake_word_detected_callback_) {
             wake_word_detected_callback_(last_detected_wake_word_);
         }

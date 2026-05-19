@@ -424,18 +424,21 @@ config USE_CUSTOM_WAKE_WORD
         需要 ESP32 S3 与 PSRAM 支持
         
 config CUSTOM_WAKE_WORD
-    string "Custom Wake Word"
-    default "xiao tu dou"
+    string "Custom Wake Word(s)"
+    default "ni hao de hong;de hong de hong"
     depends on USE_CUSTOM_WAKE_WORD
     help
-        自定义唤醒词，中文用拼音表示，每个字之间用空格隔开
+        自定义唤醒词。支持多个，用 ";" 分隔；中文用拼音表示，每个字之间用空格隔开。
+        默认两个 4 音节模式：问候式 "ni hao de hong" + 重复式 "de hong de hong"。
+        当前使用 Chinese MultiNet (mn7_cn)，所有词条按汉语拼音匹配。
 
 config CUSTOM_WAKE_WORD_DISPLAY
-    string "Custom Wake Word Display"
-    default "小土豆"
+    string "Custom Wake Word Display(s)"
+    default "德宏;德宏"
     depends on USE_CUSTOM_WAKE_WORD
     help
-        唤醒后发送给服务器的问候语 
+        唤醒后发送给服务器的展示名/问候语。用 ";" 分隔，与 CUSTOM_WAKE_WORD 一一对应。
+        数量不匹配时，未对齐的条目 fallback 为对应拼音字符串。
 
 config CUSTOM_WAKE_WORD_THRESHOLD
     int "Custom Wake Word Threshold (%)"
