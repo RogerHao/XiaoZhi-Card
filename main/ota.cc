@@ -85,10 +85,43 @@ bool Ota::CheckVersion() {
         return false;
     }
 
-    auto http = SetupHttp();
-
     bool system1_ota = url.find("://system1.wexiyi.com/xiaozhi/ota/") != std::string::npos;
-    std::string data = system1_ota ? "" : board.GetJson();
+
+    if (system1_ota) {
+        // Connectivity probe: hit a well-known public site so we can tell
+        // "SIM has no IP at all" from "carrier specifically blocks our host".
+        {
+            auto probe = SetupHttp();
+            ESP_LOGI(TAG, "Probing http://www.baidu.com for SIM connectivity ...");
+            if (probe->Open("GET", "http://www.baidu.com")) {
+                int sc = probe->GetStatusCode();
+                ESP_LOGI(TAG, "Baidu probe: status_code=%d body_len=%u", sc, (unsigned)probe->GetBodyLength());
+                probe->Close();
+            } else {
+                ESP_LOGW(TAG, "Baidu probe: HTTP open failed");
+            }
+        }
+
+        // Skip the real OTA exchange. Seed the websocket NVS namespace with
+        // known-good values (matches what /xiaozhi/ota/ would have returned).
+        {
+            Settings ws_settings("websocket", true);
+            ws_settings.SetString("url", "wss://system1.wexiyi.com/ws/xiaozhi");
+            ws_settings.SetString("token", "y5jOAt4aeGz3fO8sI6NlozBFqjMjNyBO3qKW_WgbzE4");
+            ws_settings.SetInt("version", 1);
+        }
+        ESP_LOGI(TAG, "system1 OTA skip: WS settings seeded, proceeding to OpenAudioChannel");
+        has_new_version_ = false;
+        has_mqtt_config_ = false;
+        has_websocket_config_ = true;
+        has_activation_code_ = false;
+        has_activation_challenge_ = false;
+        has_server_time_ = false;
+        return true;
+    }
+
+    auto http = SetupHttp();
+    std::string data = board.GetJson();
     std::string method = data.length() > 0 ? "POST" : "GET";
     http->SetContent(std::move(data));
 
